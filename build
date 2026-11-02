@@ -1,0 +1,21 @@
+#!/bin/sh
+# ./build kernel|busybox|dash|all|clean
+here=$(cd "$(dirname "$0")" && pwd)
+
+case ${1-} in
+kernel) "$here/mk/kernel" ;;
+busybox) "$here/mk/busybox" ;;
+dash) "$here/mk/dash" ;;
+all)
+	"$here/mk/kernel"
+	"$here/mk/busybox"
+	"$here/mk/dash"
+	;;
+clean)
+	rm -rf "$here/out"
+	;;
+*)
+	echo "usage: build kernel|busybox|dash|all|clean"
+	exit 1
+	;;
+esac
