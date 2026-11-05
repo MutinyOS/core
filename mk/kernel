@@ -1,0 +1,28 @@
+#!/bin/sh
+# the linux kernel. host gcc, not musl-gcc, it has its own libc.
+set -e
+
+here=$(cd "$(dirname "$0")" && pwd)
+top=$(dirname "$here")
+src="$top/../.build"
+out="$top/out"
+
+ver=7.3.9
+url=https://cdn.kernel.org/pub/linux/kernel/v7.x/linux-$ver.tar.xz
+tarball=linux-$ver.tar.xz
+dir=linux-$ver
+
+mkdir -p "$src" "$out"
+cd "$src"
+
+if [ ! -f "$tarball" ]; then
+	echo "get $url"
+	wget -q -O "$tarball" "$url"
+fi
+
+[ -d "$dir" ] || tar xf "$tarball"
+
+cd "$dir"
+make tinyconfig
+make -j8
+cp arch/x86/boot/bzImage "$out/vmlinuz"
