@@ -1,0 +1,46 @@
+#!/bin/sh
+# dash, static musl. this is the /bin/sh of mutinyos.
+# run it by hand or let ../build call it.
+
+set -e
+
+here=$(cd "$(dirname "$0")" && pwd)
+top=$(dirname "$here")
+src="$top/../.build"
+out="$top/out"
+
+ver=0.5.13.6
+url=http://gondor.apana.org.au/~herbert/dash/files/dash-$ver.tar.gz
+tarball=dash-$ver.tar.gz
+dir=dash-$ver
+
+if [ -x "$out/dash" ]; then
+	echo "dash already in out/, nothing to do"
+	exit 0
+fi
+
+mkdir -p "$src" "$out"
+cd "$src"
+
+# no .part file, a half tarball would just fail the unpack
+if [ ! -f "$tarball" ]; then
+	echo "get $url"
+	wget -q -O "$tarball" "$url"
+fi
+
+[ -d "$dir" ] || tar xzf "$tarball"
+
+cd "$dir"
+
+# --enable-static is what puts -static in the linker flags. musl dynamic
+# binaries dont run here at all, they die in the loader.
+CC=musl-gcc CFLAGS="-Os -pipe" ./configure --enable-static --prefix=/usr
+
+# other two are building at the same time
+make -j2
+
+strip src/dash
+cp src/dash "$out/dash"
+
+# fat or dynamic means it goes nowhere near the image
+file "$out/dash"
