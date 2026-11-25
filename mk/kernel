@@ -1,5 +1,6 @@
 #!/bin/sh
 # the linux kernel. host gcc, not musl-gcc, it has its own libc.
+
 set -e
 
 here=$(cd "$(dirname "$0")" && pwd)
@@ -12,6 +13,11 @@ url=https://cdn.kernel.org/pub/linux/kernel/v7.x/linux-$ver.tar.xz
 tarball=linux-$ver.tar.xz
 dir=linux-$ver
 
+if [ -f "$out/vmlinuz" ]; then
+	echo "vmlinuz already in out/, nothing to do"
+	exit 0
+fi
+
 mkdir -p "$src" "$out"
 cd "$src"
 
@@ -23,6 +29,11 @@ fi
 [ -d "$dir" ] || tar xf "$tarball"
 
 cd "$dir"
-make tinyconfig
+
+cp "$top/config/kernel" .config
+make olddefconfig
+
 make -j8
+
 cp arch/x86/boot/bzImage "$out/vmlinuz"
+file "$out/vmlinuz"
