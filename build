@@ -1,6 +1,12 @@
 #!/bin/sh
 # ./build kernel|busybox|dash|all|clean
 here=$(cd "$(dirname "$0")" && pwd)
+src="$here/../.build"
+
+usage() {
+	echo "usage: build kernel|busybox|dash|all|clean"
+	exit 1
+}
 
 case ${1-} in
 kernel) "$here/mk/kernel" ;;
@@ -12,10 +18,9 @@ all)
 	"$here/mk/dash"
 	;;
 clean)
-	rm -rf "$here/out"
+	# the tarballs stay, they are slow to get
+	rm -rf "$here/out" "$src/linux-7.3.9" "$src/busybox-1.38.0" "$src/dash-0.5.13.6"
+	echo "cleaned"
 	;;
-*)
-	echo "usage: build kernel|busybox|dash|all|clean"
-	exit 1
-	;;
+*) usage ;;
 esac
