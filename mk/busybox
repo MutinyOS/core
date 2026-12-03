@@ -1,0 +1,49 @@
+#!/bin/sh
+# busybox, static musl, no shell in it. dash is the shell.
+set -e
+
+here=$(cd "$(dirname "$0")" && pwd)
+top=$(dirname "$here")
+src="$top/../.build"
+out="$top/out"
+
+ver=1.38.0
+url=https://busybox.net/downloads/busybox-$ver.tar.bz2
+tarball=busybox-$ver.tar.bz2
+dir=busybox-$ver
+
+# musl ships no linux/ or asm/ headers and busybox needs them for init and
+# mke2fs. symlink only those, a bare -I/usr/include would shadow musl with
+# glibc.
+kh="$src/kheaders"
+mkdir -p "$kh"
+for h in linux asm asm-generic mtd; do
+	[ -e "$kh/$h" ] || ln -sfn "/usr/include/$h" "$kh/$h"
+done
+
+mkdir -p "$src" "$out"
+
+if [ -f "$out/busybox" ]; then
+	echo "busybox already in out/, nothing to do"
+	exit 0
+fi
+
+cd "$src"
+
+if [ ! -f "$tarball" ]; then
+	echo "get $url"
+	wget -q -O "$tarball" "$url"
+fi
+
+[ -d "$dir" ] || tar xf "$tarball"
+
+cd "$dir"
+[ -f .config ] || make defconfig
+cp "$top/config/busybox" .config
+yes '' | make oldconfig >/dev/null
+
+make -j"$(nproc 2>/dev/null || echo 2)" CC=musl-gcc EXTRA_CFLAGS="-I$kh"
+
+cp busybox "$out/busybox"
+chmod 755 "$out/busybox"
+echo "busybox in $out/busybox"
