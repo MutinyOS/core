@@ -25,7 +25,7 @@ cd "$src"
 # no .part file, a half tarball would just fail the unpack
 if [ ! -f "$tarball" ]; then
 	echo "get $url"
-	wget -q -O "$tarball" "$url"
+	wget --progress=bar -O "$tarball" "$url"
 fi
 
 [ -d "$dir" ] || tar xzf "$tarball"

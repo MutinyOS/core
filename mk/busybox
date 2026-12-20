@@ -32,7 +32,7 @@ cd "$src"
 
 if [ ! -f "$tarball" ]; then
 	echo "get $url"
-	wget -q -O "$tarball" "$url"
+	wget --progress=bar -O "$tarball" "$url"
 fi
 
 [ -d "$dir" ] || tar xf "$tarball"
@@ -42,7 +42,10 @@ cd "$dir"
 cp "$top/config/busybox" .config
 yes '' | make oldconfig >/dev/null
 
+echo
+echo "building busybox"
 make -j"$(nproc 2>/dev/null || echo 2)" CC=musl-gcc EXTRA_CFLAGS="-I$kh"
+echo
 
 cp busybox "$out/busybox"
 chmod 755 "$out/busybox"
