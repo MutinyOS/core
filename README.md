@@ -42,8 +42,17 @@ vmlinuz already in out/, nothing to do
 
 `./build clean` removes `out/` and the three unpacked trees
 (`linux-7.3.9`, `busybox-1.38.0`, `dash-0.5.13.6`) but keeps the downloaded
-tarballs, which are slow to get. Running `./build` with no argument prints
-the usage line and exits 1.
+tarballs, which are slow to get. Any half downloaded `.part` file goes too.
+Running `./build` with no argument prints the usage line and exits 1.
+
+`./build all` says which of the three it is on, so a four minute build does
+not look like a hang:
+
+```
+== 1 of 3, kernel ==
+== 2 of 3, busybox ==
+== 3 of 3, dash ==
+```
 
 Each script under `mk/` is standalone too, so it can be run by hand without
 going through the dispatcher.
@@ -67,7 +76,8 @@ from the timestamp line that busybox rewrites.
 
 ## busybox config
 
-The config is `make defconfig` with a set of deltas. The important ones:
+The config is a saved `.config` with a set of deltas baked in. The important
+ones:
 
 ```
 CONFIG_STATIC=y
@@ -129,6 +139,24 @@ over `.config` and runs `make olddefconfig`. The decisions that matter:
 
 All 14 of the boot options the live image depends on are `=y` in the shipped
 config. Sound, USB, wireless, IPv6 and the SCSI stack are not set.
+
+## the downloads
+
+All three sources are fetched over the network the first time you build. The
+kernel tarball is 162708736 bytes and takes a minute or two, so `wget` is
+called with `--progress=bar` and you get a bar with a speed and an estimate
+rather than one line and silence.
+
+The download goes to a `.part` file and is moved into place only after its
+size has been checked against the size upstream says it should be. A download
+that stops short gives a different size and is thrown away instead of being
+left behind looking like a finished tarball. `build clean` also removes any
+`.part` file.
+
+`mk/busybox` does not run `make defconfig`. On a fresh tree `defconfig` asks
+about options it has never seen and waits for an answer, so the build stops
+there. The saved `config/busybox` is the one that gets used, and
+`yes '' | make oldconfig` settles whatever it does not know about.
 
 ## host requirements
 
