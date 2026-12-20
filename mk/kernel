@@ -21,9 +21,12 @@ fi
 mkdir -p "$src" "$out"
 cd "$src"
 
+# wget with no progress gives one line and nothing to look at for two
+# minutes. --progress=bar forces it to draw a bar even when stdout is not
+# a terminal.
 if [ ! -f "$tarball" ]; then
 	echo "get $url"
-	wget -q -O "$tarball" "$url"
+	wget --progress=bar -O "$tarball" "$url"
 fi
 
 [ -d "$dir" ] || tar xf "$tarball"
@@ -33,7 +36,11 @@ cd "$dir"
 cp "$top/config/kernel" .config
 make olddefconfig
 
+# the kernel build is the slow one, so say how far along it is
+echo
+echo "building the kernel, this takes a few minutes"
 make -j8
+echo
 
 cp arch/x86/boot/bzImage "$out/vmlinuz"
 file "$out/vmlinuz"
