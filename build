@@ -30,8 +30,9 @@ all)
 	"$here/mk/dash"
 	;;
 clean)
-	# the tarballs stay, they are slow to get
+	# the tarballs stay, they are slow to get. a half downloaded one goes.
 	rm -rf "$here/out" "$src/linux-7.3.9" "$src/busybox-1.38.0" "$src/dash-0.5.13.6"
+	rm -f "$src"/*.part
 	echo "cleaned"
 	;;
 *) usage ;;

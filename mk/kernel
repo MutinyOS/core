@@ -12,6 +12,9 @@ ver=7.3.9
 url=https://cdn.kernel.org/pub/linux/kernel/v7.x/linux-$ver.tar.xz
 tarball=linux-$ver.tar.xz
 dir=linux-$ver
+# the size upstream sends. a download that stops short gives a different
+# one, and a tarball that stops short cannot be unpacked.
+size=162708736
 
 if [ -f "$out/vmlinuz" ]; then
 	echo "vmlinuz already in out/, nothing to do"
@@ -24,9 +27,21 @@ cd "$src"
 # wget with no progress gives one line and nothing to look at for two
 # minutes. --progress=bar forces it to draw a bar even when stdout is not
 # a terminal.
+#
+# the download goes to a .part file and is moved into place only after it
+# unpacks. a half downloaded tarball that gets left behind looks like a
+# finished one and then fails to unpack.
 if [ ! -f "$tarball" ]; then
 	echo "get $url"
-	wget --progress=bar -O "$tarball" "$url"
+	rm -f "$tarball.part"
+	wget --progress=bar -O "$tarball.part" "$url"
+	got=$(wc -c < "$tarball.part")
+	[ "$got" -eq "$size" ] || {
+		echo "download is $got bytes, expected $size, not moving it into place" >&2
+		rm -f "$tarball.part"
+		exit 1
+	}
+	mv "$tarball.part" "$tarball"
 fi
 
 [ -d "$dir" ] || tar xf "$tarball"

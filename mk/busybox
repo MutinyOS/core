@@ -11,6 +11,9 @@ ver=1.38.0
 url=https://busybox.net/downloads/busybox-$ver.tar.bz2
 tarball=busybox-$ver.tar.bz2
 dir=busybox-$ver
+# the size upstream sends. a download that stops short gives a different
+# one, and a tarball that stops short cannot be unpacked.
+size=2695723
 
 # musl ships no linux/ or asm/ headers and busybox needs them for init and
 # mke2fs. symlink only those, a bare -I/usr/include would shadow musl with
@@ -32,13 +35,22 @@ cd "$src"
 
 if [ ! -f "$tarball" ]; then
 	echo "get $url"
-	wget --progress=bar -O "$tarball" "$url"
+	rm -f "$tarball.part"
+	wget --progress=bar -O "$tarball.part" "$url"
+	got=$(wc -c < "$tarball.part")
+	[ "$got" -eq "$size" ] || {
+		echo "download is $got bytes, expected $size, not moving it into place" >&2
+		rm -f "$tarball.part"
+		exit 1
+	}
+	mv "$tarball.part" "$tarball"
 fi
 
 [ -d "$dir" ] || tar xf "$tarball"
 
 cd "$dir"
-[ -f .config ] || make defconfig
+# no make defconfig here, it asks about new options and waits for input on a
+# fresh tree. the saved config is the one we want, so just use it.
 cp "$top/config/busybox" .config
 yes '' | make oldconfig >/dev/null
 

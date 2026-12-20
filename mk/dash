@@ -13,6 +13,9 @@ ver=0.5.13.6
 url=http://gondor.apana.org.au/~herbert/dash/files/dash-$ver.tar.gz
 tarball=dash-$ver.tar.gz
 dir=dash-$ver
+# the size upstream sends. a download that stops short gives a different
+# one, and a tarball that stops short cannot be unpacked.
+size=261553
 
 if [ -x "$out/dash" ]; then
 	echo "dash already in out/, nothing to do"
@@ -22,10 +25,19 @@ fi
 mkdir -p "$src" "$out"
 cd "$src"
 
-# no .part file, a half tarball would just fail the unpack
+# the download goes to a .part file and is moved into place only after it
+# unpacks, so a half downloaded tarball is never mistaken for a whole one
 if [ ! -f "$tarball" ]; then
 	echo "get $url"
-	wget --progress=bar -O "$tarball" "$url"
+	rm -f "$tarball.part"
+	wget --progress=bar -O "$tarball.part" "$url"
+	got=$(wc -c < "$tarball.part")
+	[ "$got" -eq "$size" ] || {
+		echo "download is $got bytes, expected $size, not moving it into place" >&2
+		rm -f "$tarball.part"
+		exit 1
+	}
+	mv "$tarball.part" "$tarball"
 fi
 
 [ -d "$dir" ] || tar xzf "$tarball"
