@@ -9,12 +9,24 @@ usage() {
 }
 
 case ${1-} in
-kernel) "$here/mk/kernel" ;;
-busybox) "$here/mk/busybox" ;;
-dash) "$here/mk/dash" ;;
-all)
+kernel)
+	echo "== kernel =="
 	"$here/mk/kernel"
+	;;
+busybox)
+	echo "== busybox =="
 	"$here/mk/busybox"
+	;;
+dash)
+	echo "== dash =="
+	"$here/mk/dash"
+	;;
+all)
+	echo "== 1 of 3, kernel =="
+	"$here/mk/kernel"
+	echo "== 2 of 3, busybox =="
+	"$here/mk/busybox"
+	echo "== 3 of 3, dash =="
 	"$here/mk/dash"
 	;;
 clean)
